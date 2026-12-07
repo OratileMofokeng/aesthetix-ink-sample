@@ -178,15 +178,25 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .seg{display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);margin-bottom:14px}
 .seg button{padding:8px 18px;border-radius:999px;font-size:13.5px;color:var(--muted);transition:all .3s}
 .seg button.on{background:var(--bone);color:var(--ink)}
-.figure{position:relative;width:100%;max-width:300px}
-.figure svg{width:100%;height:auto}
-.figure .body line,.figure .body circle,.figure .body path{stroke:rgba(243,236,228,.16);fill:none;stroke-linecap:round}
-.figure .outline line,.figure .outline circle,.figure .outline path{stroke:rgba(243,236,228,.28);fill:none;stroke-linecap:round}
-.hs{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;display:grid;place-items:center}
-.hs::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--stencil2);box-shadow:0 0 0 4px rgba(138,114,255,.25);transition:transform .3s var(--ease)}
-.hs::after{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid var(--stencil2);animation:ping 2.4s infinite}
-.hs.on::before{background:var(--clay);transform:scale(1.3);box-shadow:0 0 0 6px rgba(233,168,143,.3)}
-.hs:hover::before{transform:scale(1.35)}
+.figure3d{position:relative;width:100%;max-width:340px;aspect-ratio:3/5;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.figure3d.drag{cursor:grabbing}
+.figure3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.figure3d::before{content:"";position:absolute;left:15%;right:15%;bottom:1%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(138,114,255,.35),transparent);filter:blur(6px)}
+#spots{position:absolute;inset:0;pointer-events:none}
+.hs{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;transition:opacity .25s}
+.hs.off{opacity:0;pointer-events:none}
+.hs::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--stencil2);box-shadow:0 0 0 3px rgba(138,114,255,.3),0 2px 6px rgba(0,0,0,.5);transition:transform .3s var(--ease)}
+.hs.on::before{background:var(--clay);transform:scale(1.35);box-shadow:0 0 0 5px rgba(233,168,143,.3)}
+.hs.on::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid var(--clay);animation:ping 2.4s infinite}
+.hs:hover::before{transform:scale(1.4)}
+.hs .tip{position:absolute;bottom:calc(100% + 2px);left:50%;translate:-50% 4px;white-space:nowrap;font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(11,10,13,.85);border:1px solid var(--line2);opacity:0;pointer-events:none;transition:opacity .2s,translate .2s}
+.hs:hover .tip,.hs.on .tip{opacity:1;translate:-50% 0}
+.drag-hint{position:absolute;left:50%;bottom:4%;translate:-50% 0;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);padding:6px 12px;border-radius:999px;background:rgba(11,10,13,.6);border:1px solid var(--line);pointer-events:none;transition:opacity .5s}
+.drag-hint svg{width:16px;height:16px;animation:nudge 1.8s ease-in-out infinite}
+.drag-hint.gone{opacity:0}
+@keyframes nudge{50%{translate:4px 0}}
+.spot-count{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-top:8px}
+.figure3d.nogl::after{content:"3D view needs WebGL";position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:14px}
 @keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.7);opacity:0}}
 .place-panel{padding:clamp(24px,3vw,40px);display:flex;flex-direction:column}
 .place-panel h3{font-family:var(--display);font-size:clamp(34px,4vw,52px);margin:10px 0 14px}
@@ -488,28 +498,17 @@ textarea.inp{min-height:96px;resize:vertical}
         <span class="eyebrow">Placement explorer</span>
         <h2>Where will it <em>live?</em></h2>
       </div>
-      <p class="lead" style="max-width:40ch">Tap a spot to see what usually works there, pick a size, then take it straight into your consult request.</p>
+      <p class="lead" style="max-width:40ch">Drag the body to turn it, tap any of 31 spots to see what usually works there, pick a size, then take it straight into your consult request.</p>
     </div>
     <div class="explorer">
       <div class="glass body-card rv">
-        <div class="seg" id="side"><button class="on" data-side="front">Front</button><button data-side="back">Back</button></div>
-        <div class="figure" id="figure">
-          <svg viewBox="0 0 200 420" aria-hidden="true">
-            <g class="body" stroke-width="26">
-              <line x1="64" y1="98" x2="46" y2="172"/><line x1="46" y1="172" x2="38" y2="238"/>
-              <line x1="136" y1="98" x2="154" y2="172"/><line x1="154" y1="172" x2="162" y2="238"/>
-              <line x1="86" y1="214" x2="82" y2="312"/><line x1="82" y1="312" x2="80" y2="396"/>
-              <line x1="114" y1="214" x2="118" y2="312"/><line x1="118" y1="312" x2="120" y2="396"/>
-            </g>
-            <g class="outline" stroke-width="1.2">
-              <circle cx="100" cy="42" r="24"/>
-              <path d="M90 64 L90 76 M110 64 L110 76"/>
-              <path d="M62 86 Q100 72 138 86 L142 120 Q136 160 132 206 Q100 218 68 206 Q64 160 58 120 Z"/>
-              <path d="M60 206 Q100 226 140 206 L136 226 Q100 236 64 226 Z"/>
-            </g>
-          </svg>
+        <div class="seg" id="side"><button class="on" data-view="0">Front</button><button data-view="-90">Side</button><button data-view="180">Back</button></div>
+        <div class="figure3d" id="fig3d">
+          <canvas id="body3d" aria-label="3D body. Drag left or right to turn it."></canvas>
           <div id="spots"></div>
+          <div class="drag-hint" id="dragHint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"/></svg>Drag to turn</div>
         </div>
+        <span class="spot-count" id="spotCount"></span>
       </div>
       <div class="glass place-panel rv" id="panel">
         <span class="mono" style="color:var(--dim)" id="pSide">Front</span>
@@ -970,34 +969,13 @@ const up = e => { if (ptrs.size === 1 && sc === 1 && swipeX !== null) { const dx
 stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
 
 /* ---------- placement explorer ---------- */
-const SPOTS = {
-  front: [
-    { n: 'Behind the ear', x: 121, y: 46, note: 'A delicate spot for tiny symbols, dates or a single word.', size: 'Tiny to small', cover: 'With hair down', heal: 'Mind glasses and earphones' },
-    { n: 'Collarbone', x: 116, y: 88, note: 'Follows the line of the bone. Lovely for script and fine botanical pieces.', size: 'Small to medium', cover: 'Mostly', heal: 'Watch bag straps' },
-    { n: 'Upper arm', x: 54, y: 132, note: 'A forgiving, versatile spot that grows with you if you add more later.', size: 'Small to large', cover: 'Yes, sleeves', heal: 'Loose sleeves help' },
-    { n: 'Ribs', x: 124, y: 156, note: 'Long, flowing designs and script sit beautifully along the ribs.', size: 'Medium to large', cover: 'Yes', heal: 'Soft, loose tops' },
-    { n: 'Forearm', x: 44, y: 198, note: 'A favourite for a first tattoo. Easy to see and show off.', size: 'Small to large', cover: 'Long sleeves', heal: 'Keep out of the sun' },
-    { n: 'Inner wrist', x: 39, y: 232, note: 'Small, meaningful pieces you see every day.', size: 'Tiny to small', cover: 'Watch or sleeve', heal: 'Skip tight bracelets' },
-    { n: 'Thigh', x: 84, y: 262, note: 'Plenty of space for bigger, detailed pieces.', size: 'Medium to large', cover: 'Yes', heal: 'Loose pants or skirts' },
-    { n: 'Ankle', x: 80, y: 386, note: 'Dainty and easy to show off in summer.', size: 'Tiny to small', cover: 'Socks or pants', heal: 'Avoid tight shoes' }],
-  back: [
-    { n: 'Back of neck', x: 100, y: 74, note: 'Small symbols that peek out with hair up.', size: 'Tiny to small', cover: 'With hair down', heal: 'Mind collars' },
-    { n: 'Shoulder blade', x: 120, y: 112, note: 'A flat, steady canvas for detailed work.', size: 'Small to large', cover: 'Yes', heal: 'Ask for help with cream' },
-    { n: 'Spine', x: 100, y: 160, note: 'Vertical script and long, elegant lines.', size: 'Medium to long', cover: 'Yes', heal: 'Sleep on your side' },
-    { n: 'Back of arm', x: 148, y: 150, note: 'A subtle spot that works for small to medium pieces.', size: 'Small to medium', cover: 'Sleeves', heal: 'Loose sleeves help' },
-    { n: 'Calf', x: 118, y: 340, note: 'Great for medium pieces with room to add more.', size: 'Small to large', cover: 'Pants', heal: 'Skip tight jeans' }],
-};
-let side = 'front', spot = SPOTS.front[5];
-function renderSpots() {
-  const box = $('#spots'); box.innerHTML = '';
-  SPOTS[side].forEach(s => { const b = document.createElement('button'); b.className = 'hs' + (s === spot ? ' on' : ''); b.style.left = (s.x / 200 * 100) + '%'; b.style.top = (s.y / 420 * 100) + '%'; b.setAttribute('aria-label', s.n);
-    b.onclick = () => { spot = s; renderSpots(); fillPanel(); }; box.append(b); });
-}
-function fillPanel() { $('#pSide').textContent = side === 'front' ? 'Front' : 'Back'; $('#pName').textContent = spot.n; $('#pNote').textContent = spot.note; $('#pSize').textContent = spot.size; $('#pCover').textContent = spot.cover; $('#pHeal').textContent = spot.heal; }
-$$('#side button').forEach(b => b.onclick = () => { side = b.dataset.side; $$('#side button').forEach(x => x.classList.toggle('on', x === b)); spot = SPOTS[side][0]; renderSpots(); fillPanel(); });
+/* 3D body + hotspots live in the module script below; this keeps the panel + size ring */
+let spot = { n: 'Inner wrist' };
+function fillPanel(s) { spot = s; $('#pSide').textContent = s.s; $('#pName').textContent = s.n; $('#pNote').textContent = s.note; $('#pSize').textContent = s.size; $('#pCover').textContent = s.cover; $('#pHeal').textContent = s.heal; }
+window.axFillPanel = fillPanel;
 const psize = $('#psize');
-const setRing = () => { const v = +psize.value; $('#psizeVal').textContent = v + ' cm'; const px = 10 + v / 30 * 74; $('#ring').style.width = $('#ring').style.height = px + 'px'; };
-psize.oninput = setRing; setRing(); renderSpots(); fillPanel();
+const setRing = () => { const v = +psize.value; $('#psizeVal').textContent = v + ' cm'; const px = 10 + v / 30 * 74; $('#ring').style.width = $('#ring').style.height = px + 'px'; window.axSetSize && window.axSetSize(v); };
+psize.oninput = setRing; setRing();
 $('#usePlace').onclick = () => openWiz({ place: spot.n, size: +psize.value, step: 1 });
 
 /* ---------- first tattoo steps light up ---------- */
@@ -1142,7 +1120,8 @@ $('#copyMsg').onclick = () => copy(buildMsg(), 'Message copied');
 $('#sendWa').addEventListener('click', e => { if (!$('#fName').value.trim()) { e.preventDefault(); $('#wizErr').textContent = 'Add your name so we know who we\'re chatting to.'; return; } if (st.files.length) toast('Remember to attach your pictures in WhatsApp'); });
 function openWiz(o = {}) {
   if (o.style) { st.style.delete('Not sure yet'); st.style.add(o.style); }
-  if (o.place) { st.place.delete('Not sure yet'); st.place.add(o.place); }
+  if (o.place) { st.place.delete('Not sure yet'); st.place.add(o.place);
+    if (!PLACES.includes(o.place)) { PLACES.splice(PLACES.length - 2, 0, o.place); chips('#optPlace', PLACES, 'place', true); } }
   if (o.size) { fSize.value = o.size; $('#fSizeVal').textContent = 'About ' + o.size + ' cm'; }
   if (o.first) st.first = 'Yes, my first';
   sync(); goStep(1); openOv($('#wizOv')); setTimeout(() => $('#fIdea').focus({ preventScroll: true }), 350);
@@ -1150,6 +1129,182 @@ function openWiz(o = {}) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-consult]'); if (!b) return; e.preventDefault(); openWiz({ style: b.dataset.style, first: b.dataset.first }); });
 sync(); goStep(1);
 })();
+</script>
+
+<script type="module">
+/* ---------- Placement explorer: 3D body you can drag to turn ---------- */
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+const V = THREE.Vector3;
+const wrap = document.getElementById('fig3d'), cv = document.getElementById('body3d'), box = document.getElementById('spots');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const SPOTS = [
+  { n: 'Behind the ear', s: 'Side', p: 'head', c: [0, 1.665, -.005], a: 118, note: 'A delicate spot for tiny symbols, dates or a single word.', size: 'Tiny to small', cover: 'With hair down', heal: 'Mind glasses and earphones' },
+  { n: 'Side of neck', s: 'Side', p: 'neck', t: .45, a: 82, note: 'Bold and visible. Suits small script or a fine floral climbing up.', size: 'Tiny to small', cover: 'Hard to hide', heal: 'Mind collars and chains' },
+  { n: 'Back of neck', s: 'Back', p: 'neck', t: .4, a: 180, note: 'Small symbols that peek out with hair up.', size: 'Tiny to small', cover: 'With hair down', heal: 'Mind collars' },
+  { n: 'Collarbone', s: 'Front', p: 'torso', c: [.085, 1.425, 0], a: 0, tilt: .35, note: 'Follows the line of the bone. Lovely for script and fine botanical pieces.', size: 'Small to medium', cover: 'Mostly', heal: 'Watch bag straps' },
+  { n: 'Chest', s: 'Front', p: 'torso', c: [-.085, 1.32, 0], a: 0, note: 'A big, flat canvas that can stay private or be shown off.', size: 'Medium to large', cover: 'Yes', heal: 'Soft, loose tops' },
+  { n: 'Sternum', s: 'Front', p: 'torso', c: [0, 1.25, 0], a: 0, note: 'Symmetrical, ornamental pieces sit beautifully down the centre.', size: 'Small to large', cover: 'Yes', heal: 'Skip tight bras or straps' },
+  { n: 'Ribs', s: 'Side', p: 'torso', c: [0, 1.19, 0], a: 95, note: 'Long, flowing designs and script sit beautifully along the ribs.', size: 'Medium to large', cover: 'Yes', heal: 'Soft, loose tops' },
+  { n: 'Stomach', s: 'Front', p: 'torso', c: [.03, 1.08, 0], a: 0, note: 'Room for medium to large designs, easy to keep covered.', size: 'Medium to large', cover: 'Yes', heal: 'High-waisted, soft clothes' },
+  { n: 'Hip', s: 'Side', p: 'torso', c: [0, .955, 0], a: -82, note: 'A curved spot that suits flowing floral and fine-line pieces.', size: 'Small to large', cover: 'Yes', heal: 'Loose waistbands' },
+  { n: 'Shoulder', s: 'Side', p: 'shoulderL', c: [.2, 1.41, 0], a: 75, tilt: .9, note: 'Wraps over the curve of the shoulder. Great start for a future sleeve.', size: 'Small to large', cover: 'T-shirt sleeve', heal: 'Mind bag straps' },
+  { n: 'Upper arm', s: 'Side', p: 'upperArmL', t: .45, a: 90, note: 'A forgiving, versatile spot that grows with you if you add more later.', size: 'Small to large', cover: 'Yes, sleeves', heal: 'Loose sleeves help' },
+  { n: 'Inner bicep', s: 'Front', p: 'upperArmR', t: .5, a: 35, note: 'A soft, private spot that suits script and fine line.', size: 'Small to medium', cover: 'Yes', heal: 'Keep the arm relaxed' },
+  { n: 'Back of arm', s: 'Back', p: 'upperArmL', t: .5, a: 195, note: 'A subtle spot that works for small to medium pieces.', size: 'Small to medium', cover: 'Sleeves', heal: 'Loose sleeves help' },
+  { n: 'Inner elbow', s: 'Front', p: 'forearmR', t: .06, a: 15, note: 'A statement spot for small, centred designs.', size: 'Small', cover: 'Long sleeves', heal: 'Try not to bend it too much' },
+  { n: 'Elbow', s: 'Back', p: 'forearmL', t: .04, a: 185, note: 'Popular for circular and geometric designs.', size: 'Small to medium', cover: 'Long sleeves', heal: 'Avoid leaning on it' },
+  { n: 'Forearm', s: 'Front', p: 'forearmL', t: .45, a: 15, note: 'A favourite for a first tattoo. Easy to see and show off.', size: 'Small to large', cover: 'Long sleeves', heal: 'Keep out of the sun' },
+  { n: 'Outer forearm', s: 'Back', p: 'forearmR', t: .5, a: -150, note: 'A clean, flat line for script or a vertical design.', size: 'Small to large', cover: 'Long sleeves', heal: 'Keep out of the sun' },
+  { n: 'Inner wrist', s: 'Front', p: 'forearmR', t: .9, a: 15, note: 'Small, meaningful pieces you see every day.', size: 'Tiny to small', cover: 'Watch or sleeve', heal: 'Skip tight bracelets' },
+  { n: 'Hand', s: 'Front', p: 'handL', c: [.345, .815, .04], a: 10, note: 'Very visible. Simple, bold designs hold up best here.', size: 'Tiny to small', cover: 'Hard to hide', heal: 'Wash gently, no gloves rubbing' },
+  { n: 'Upper back', s: 'Back', p: 'torso', c: [0, 1.38, 0], a: 180, note: 'Room for a centred piece between the shoulders.', size: 'Medium to large', cover: 'Yes', heal: 'Ask for help with cream' },
+  { n: 'Shoulder blade', s: 'Back', p: 'torso', c: [-.085, 1.32, 0], a: 180, note: 'A flat, steady canvas for detailed work.', size: 'Small to large', cover: 'Yes', heal: 'Ask for help with cream' },
+  { n: 'Spine', s: 'Back', p: 'torso', c: [0, 1.17, 0], a: 180, note: 'Vertical script and long, elegant lines.', size: 'Medium to long', cover: 'Yes', heal: 'Sleep on your side' },
+  { n: 'Lower back', s: 'Back', p: 'torso', c: [0, 1.0, 0], a: 180, note: 'A wide, symmetrical spot for ornamental designs.', size: 'Medium to large', cover: 'Yes', heal: 'Mind waistbands' },
+  { n: 'Front thigh', s: 'Front', p: 'thighL', t: .35, a: 0, note: 'Plenty of space for bigger, detailed pieces.', size: 'Medium to large', cover: 'Yes', heal: 'Loose pants or skirts' },
+  { n: 'Outer thigh', s: 'Side', p: 'thighR', t: .3, a: -90, note: 'Large, flowing designs that follow the leg.', size: 'Medium to large', cover: 'Yes', heal: 'Loose pants or skirts' },
+  { n: 'Back of thigh', s: 'Back', p: 'thighL', t: .45, a: 180, note: 'A hidden spot with room for detail.', size: 'Medium to large', cover: 'Yes', heal: 'Avoid long sitting on hard seats' },
+  { n: 'Knee', s: 'Front', p: 'calfR', t: .02, a: 0, note: 'A bold spot for round or mandala-style pieces.', size: 'Small to medium', cover: 'Pants', heal: 'Keep the leg moving gently' },
+  { n: 'Shin', s: 'Front', p: 'calfR', t: .45, a: 0, note: 'A long, narrow spot for vertical designs.', size: 'Small to large', cover: 'Pants', heal: 'Avoid bumps and tight socks' },
+  { n: 'Calf', s: 'Back', p: 'calfL', t: .3, a: 180, note: 'Great for medium pieces with room to add more.', size: 'Small to large', cover: 'Pants', heal: 'Skip tight jeans' },
+  { n: 'Ankle', s: 'Side', p: 'calfL', t: .9, a: 85, note: 'Dainty and easy to show off in summer.', size: 'Tiny to small', cover: 'Socks or pants', heal: 'Avoid tight shoes' },
+  { n: 'Top of foot', s: 'Front', p: 'footR', c: [-.1, .05, .07], a: 0, tilt: 1.2, note: 'Delicate and summery. Small designs work best.', size: 'Tiny to small', cover: 'Closed shoes', heal: 'Sandals or open shoes' },
+];
+
+function init() {
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); }
+  catch (e) { wrap.classList.add('nogl'); return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(27, 3 / 5, .1, 20);
+  camera.position.set(0, .93, 4.25); camera.lookAt(0, .9, 0);
+
+  scene.add(new THREE.HemisphereLight(0xf3ece4, 0x1b1820, 1.15));
+  const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(2, 3, 3); scene.add(key);
+  const rim1 = new THREE.DirectionalLight(0x8a72ff, 2.6); rim1.position.set(-3, 2, -2.5); scene.add(rim1);
+  const rim2 = new THREE.DirectionalLight(0xe9a88f, 1.4); rim2.position.set(3, 1, -2); scene.add(rim2);
+
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#e2b493'), roughness: .62, metalness: 0 });
+  const body = new THREE.Group(); scene.add(body);
+  const parts = {}, limbs = {}, all = [];
+  const add = (name, geo, pos, scale) => { const m = new THREE.Mesh(geo, mat); m.position.copy(pos instanceof V ? pos : new V(...pos)); if (scale) m.scale.set(...scale); body.add(m); (parts[name] ||= []).push(m); all.push(m); return m; };
+  const sph = (r, ws = 40, hs = 24) => new THREE.SphereGeometry(r, ws, hs);
+  function limb(name, a, b, r1, r2) {
+    const A = new V(...a), B = new V(...b), len = A.distanceTo(B);
+    const m = add(name, new THREE.CylinderGeometry(r2, r1, len, 40, 6, true), A.clone().lerp(B, .5));
+    m.quaternion.setFromUnitVectors(new V(0, 1, 0), B.clone().sub(A).normalize());
+    add(name, sph(r1), A); add(name, sph(r2), B);
+    limbs[name] = { A, B };
+  }
+  // torso: lathe profile (radius, height), flattened front-to-back
+  const prof = [[0, .84], [.11, .846], [.158, .88], [.172, .94], [.162, 1.0], [.142, 1.06], [.138, 1.1], [.15, 1.18], [.168, 1.26], [.178, 1.33], [.176, 1.39], [.158, 1.44], [.11, 1.47], [.055, 1.49], [0, 1.495]].map(([r, y]) => new THREE.Vector2(r, y));
+  add('torso', new THREE.LatheGeometry(prof, 72), [0, 0, 0], [1, 1, .68]);
+  add('torso', sph(1), [.07, .905, -.03], [.08, .08, .068]); add('torso', sph(1), [-.07, .905, -.03], [.08, .08, .068]);   // glutes
+  add('torso', sph(1), [.07, 1.3, .045], [.075, .055, .05]); add('torso', sph(1), [-.07, 1.3, .045], [.075, .055, .05]);   // chest
+  add('torso', sph(1), [0, 1.33, -.04], [.15, .1, .06]);   // upper back
+  add('torso', sph(1), [0, 1.455, -.012], [.135, .045, .07]);   // trapezius
+  add('shoulderL', sph(.064), [.195, 1.405, 0]); add('shoulderR', sph(.064), [-.195, 1.405, 0]);
+  limb('neck', [0, 1.45, 0], [0, 1.6, .005], .054, .047);
+  add('head', sph(1, 48, 32), [0, 1.705, .005], [.09, .118, .104]);
+  add('head', sph(1), [0, 1.655, .02], [.072, .06, .078]);   // jaw
+  add('head', sph(1, 16, 12), [0, 1.695, .1], [.014, .022, .016]);   // nose
+  add('head', sph(1, 16, 12), [.09, 1.69, -.005], [.012, .026, .018]); add('head', sph(1, 16, 12), [-.09, 1.69, -.005], [.012, .026, .018]);   // ears
+  for (const [k, sx] of [['L', 1], ['R', -1]]) {
+    limb('upperArm' + k, [.2 * sx, 1.405, 0], [.268 * sx, 1.15, -.012], .058, .045);
+    add('upperArm' + k, sph(1), [.222 * sx, 1.33, -.004], [.05, .085, .05]);   // deltoid / bicep
+    limb('forearm' + k, [.268 * sx, 1.15, -.012], [.33 * sx, .9, .028], .045, .031);
+    add('forearm' + k, sph(1), [.284 * sx, 1.08, -.002], [.043, .075, .043]);   // forearm muscle
+    add('hand' + k, sph(1), [.345 * sx, .815, .04], [.032, .07, .02]);
+    add('hand' + k, sph(1, 16, 12), [.322 * sx, .845, .065], [.012, .03, .012]);   // thumb
+    limb('thigh' + k, [.09 * sx, .9, 0], [.1 * sx, .5, .012], .098, .062);
+    add('thigh' + k, sph(1), [.096 * sx, .74, .006], [.09, .17, .088]);   // thigh muscle
+    limb('calf' + k, [.1 * sx, .5, .012], [.1 * sx, .085, -.01], .06, .036);
+    add('calf' + k, sph(1), [.1 * sx, .37, -.018], [.058, .11, .055]);   // calf muscle
+    add('foot' + k, sph(1), [.1 * sx, .04, .045], [.045, .036, .11]);
+  }
+  body.updateMatrixWorld(true);
+
+  // place each spot on the surface by casting a ray at its body part
+  const ray = new THREE.Raycaster();
+  SPOTS.forEach(s => {
+    const c = s.c ? new V(...s.c) : limbs[s.p].A.clone().lerp(limbs[s.p].B, s.t);
+    const ar = s.a * Math.PI / 180, dir = new V(Math.sin(ar), s.tilt || 0, Math.cos(ar)).normalize();
+    ray.set(c.clone().addScaledVector(dir, 1.2), dir.clone().negate());
+    const hit = ray.intersectObjects(parts[s.p], false)[0];
+    s.pt = hit ? hit.point.clone() : c; s.nm = hit ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : dir;
+    const b = document.createElement('button'); b.className = 'hs'; b.setAttribute('aria-label', s.n);
+    b.innerHTML = `<span class="tip">${s.n}</span>`;
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    b.onclick = () => select(s, true); box.append(b); s.el = b;
+  });
+  document.getElementById('spotCount').textContent = SPOTS.length + ' spots · drag to turn';
+
+  // stencil ring that shows the chosen size on the body
+  const ringG = new THREE.Group();
+  const ringM = new THREE.MeshBasicMaterial({ color: 0x8a72ff, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false });
+  ringG.add(new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), ringM));
+  ringG.add(new THREE.Mesh(new THREE.CircleGeometry(.86, 64), new THREE.MeshBasicMaterial({ color: 0x8a72ff, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false })));
+  body.add(ringG);
+  let sizeCm = +document.getElementById('psize').value;
+  window.axSetSize = v => { sizeCm = v; placeRing(); };
+  let cur = null;
+  function placeRing() { if (!cur) return; const r = Math.max(.006, sizeCm / 200); ringG.scale.setScalar(r); ringG.position.copy(cur.pt).addScaledVector(cur.nm, .004); ringG.quaternion.setFromUnitVectors(new V(0, 0, 1), cur.nm); dirty = true; }
+
+  // rotation state
+  let rot = 0, vel = 0, target = null, dragging = false, lastX = 0, moved = 0, dirty = true, vis = true;
+  const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const turnTo = deg => { target = rot + wrapA(-deg * Math.PI / 180 - rot); vel = 0; };
+  function select(s, turn) {
+    cur = s; SPOTS.forEach(x => x.el.classList.toggle('on', x === s)); placeRing();
+    window.axFillPanel && window.axFillPanel(s);
+    if (turn) turnTo(s.a);
+  }
+  document.querySelectorAll('#side button').forEach(b => b.onclick = () => { dragging = false; turnTo(-(+b.dataset.view)); });
+
+  wrap.addEventListener('pointerdown', e => { dragging = true; moved = 0; lastX = e.clientX; target = null; vel = 0; wrap.classList.add('drag'); wrap.setPointerCapture(e.pointerId); });
+  wrap.addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; moved += Math.abs(dx); rot += dx * .011; vel = dx * .011; dirty = true; if (moved > 12) document.getElementById('dragHint').classList.add('gone'); });
+  const end = () => { dragging = false; wrap.classList.remove('drag'); };
+  wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end); wrap.addEventListener('lostpointercapture', end); addEventListener('pointerup', end);
+
+  function resize() { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true; }
+  new ResizeObserver(resize).observe(wrap); resize();
+  new IntersectionObserver(e => vis = e[0].isIntersecting).observe(wrap);
+
+  const occ = new THREE.Raycaster(), tmp = new V(), nrm = new V(), toCam = new V();
+  function updateSpots() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    SPOTS.forEach(s => {
+      tmp.copy(s.pt).applyMatrix4(body.matrixWorld); nrm.copy(s.nm).transformDirection(body.matrixWorld);
+      toCam.copy(camera.position).sub(tmp); const dist = toCam.length(); toCam.normalize();
+      let show = nrm.dot(toCam) > .18;
+      if (show) { occ.set(camera.position, toCam.clone().negate()); const hit = occ.intersectObjects(all, false)[0]; show = !hit || hit.distance > dist - .02; }
+      const p = tmp.clone().project(camera);
+      s.el.style.transform = `translate(${(p.x + 1) / 2 * w}px,${(1 - p.y) / 2 * h}px)`;
+      s.el.classList.toggle('off', !show);
+    });
+    // keep the Front / Side / Back pill in step with the turn
+    const deg = ((-rot * 180 / Math.PI) % 360 + 360) % 360;
+    const view = deg < 45 || deg > 315 ? '0' : deg > 135 && deg < 225 ? '180' : '-90';
+    document.querySelectorAll('#side button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  }
+  function loop() {
+    requestAnimationFrame(loop);
+    if (!dragging) {
+      if (target !== null) { const d = target - rot; rot += reduce ? d : d * .12; if (Math.abs(d) < .001) { rot = target; target = null; } dirty = true; }
+      else if (Math.abs(vel) > .0004) { rot += vel; vel *= .93; dirty = true; }
+    }
+    if (!vis || !dirty) return;
+    body.rotation.y = rot; body.updateMatrixWorld(true);
+    renderer.render(scene, camera); updateSpots(); dirty = false;
+  }
+  // match the hero skin tone picker
+  document.querySelectorAll('#tones button').forEach(b => b.addEventListener('click', () => { mat.color.set(getComputedStyle(b).getPropertyValue('--c').trim()); dirty = true; }));
+  select(SPOTS.find(s => s.n === 'Inner wrist'), false);
+  loop();
+}
+init();
 </script>
 </body>
 </html>
