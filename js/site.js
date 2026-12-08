@@ -21,6 +21,14 @@ const setRh = () => { const r = $('#ribbon'); if (r) document.documentElement.st
 setRh(); addEventListener('resize', setRh);
 addEventListener('scroll', () => { $('#nav').classList.toggle('withribbon', !!$('#ribbon') && scrollY < 30); }, { passive: true });
 
+/* ---------- nav: First tattoo vs Aftercare on the care page ---------- */
+const navFirst = $('#nav .links a[href="care.html"]'), navAc = $('#nav .links a[href="care.html#aftercare"]'), acSec = $('#aftercare');
+if (acSec && navFirst && navAc) {
+  const navSync = () => { const inAc = acSec.getBoundingClientRect().top < innerHeight * .45;
+    navAc[inAc ? 'setAttribute' : 'removeAttribute']('aria-current', 'page'); navFirst[inAc ? 'removeAttribute' : 'setAttribute']('aria-current', 'page'); };
+  navSync(); addEventListener('scroll', navSync, { passive: true }); addEventListener('load', navSync); addEventListener('hashchange', () => setTimeout(navSync, 50));
+}
+
 /* ---------- smooth scroll ---------- */
 let lenis = null;
 if (window.Lenis && !reduce) {
@@ -362,7 +370,8 @@ $('#wizBack').onclick = () => goStep(Math.max(1, ws - 1));
 $('#copyMsg').onclick = () => copy(buildMsg(), 'Message copied');
 $('#sendWa').addEventListener('click', e => { if (!$('#fName').value.trim()) { e.preventDefault(); $('#wizErr').textContent = 'Add your name so we know who we\'re chatting to.'; return; } if (st.files.length) toast('Remember to attach your pictures in WhatsApp'); });
 function openWiz(o = {}) {
-  if (o.style) { st.style.delete('Not sure yet'); st.style.add(o.style); }
+  [o.style, o.style2].filter(Boolean).forEach(v => { st.style.delete('Not sure yet'); st.style.add(v); });
+  if (o.idea) { $('#fIdea').value = o.idea; }
   if (o.place) { st.place.delete('Not sure yet'); st.place.add(o.place);
     if (!PLACES.includes(o.place)) { PLACES.splice(PLACES.length - 2, 0, o.place); chips('#optPlace', PLACES, 'place', true); } }
   if (o.size) { fSize.value = o.size; $('#fSizeVal').textContent = 'About ' + o.size + ' cm'; }
@@ -370,6 +379,6 @@ function openWiz(o = {}) {
   $$('.overlay.show').forEach(closeOv);
   sync(); goStep(1); openOv($('#wizOv')); setTimeout(() => $('#fIdea').focus({ preventScroll: true }), 350);
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-consult]'); if (!b) return; e.preventDefault(); openWiz({ style: b.dataset.style, first: b.dataset.first }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-consult]'); if (!b) return; e.preventDefault(); openWiz({ style: b.dataset.style, style2: b.dataset.style2, idea: b.dataset.idea, first: b.dataset.first }); if (b.dataset.idea) toast('Design added to your consult request'); });
 sync(); goStep(1);
 })();
