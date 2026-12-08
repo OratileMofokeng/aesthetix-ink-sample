@@ -102,8 +102,8 @@ function init() {
     s.pt = hit ? hit.point.clone() : c; s.nm = hit ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : dir;
     const b = document.createElement('button'); b.className = 'hs'; b.setAttribute('aria-label', s.n);
     b.innerHTML = `<span class="tip">${s.n}</span>`;
-    b.addEventListener('pointerdown', e => e.stopPropagation());
-    b.onclick = () => select(s, true); box.append(b); s.el = b;
+    b.onclick = e => { if (e.detail === 0) select(s, true); };   // keyboard; taps and clicks are handled by the drag code
+    box.append(b); s.el = b;
   });
   document.getElementById('spotCount').textContent = SPOTS.length + ' spots · drag to turn';
 
@@ -119,9 +119,10 @@ function init() {
   function placeRing() { if (!cur) return; const r = Math.max(.006, sizeCm / 200); ringG.scale.setScalar(r); ringG.position.copy(cur.pt).addScaledVector(cur.nm, .004); ringG.quaternion.setFromUnitVectors(new V(0, 0, 1), cur.nm); dirty = true; }
 
   // rotation state
-  let rot = 0, vel = 0, target = null, dragging = false, lastX = 0, moved = 0, dirty = true, vis = true;
+  let rot = 0, vel = 0, anim = null, dragging = false, lastX = 0, startX = 0, startY = 0, moved = 0, dirty = true, vis = true, downSpot = null, axis = null;
   const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const turnTo = deg => { target = rot + wrapA(-deg * Math.PI / 180 - rot); vel = 0; };
+  // time-based turn, so it finishes even when the browser drops frames
+  const turnTo = deg => { anim = { from: rot, to: rot + wrapA(-deg * Math.PI / 180 - rot), t0: performance.now(), dur: reduce ? 1 : 650 }; vel = 0; dirty = true; };
   function select(s, turn) {
     cur = s; SPOTS.forEach(x => x.el.classList.toggle('on', x === s)); placeRing();
     window.axFillPanel && window.axFillPanel(s);
@@ -129,10 +130,35 @@ function init() {
   }
   document.querySelectorAll('#side button').forEach(b => b.onclick = () => { dragging = false; turnTo(-(+b.dataset.view)); });
 
-  wrap.addEventListener('pointerdown', e => { dragging = true; moved = 0; lastX = e.clientX; target = null; vel = 0; wrap.classList.add('drag'); wrap.setPointerCapture(e.pointerId); });
-  wrap.addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; moved += Math.abs(dx); rot += dx * .011; vel = dx * .011; dirty = true; if (moved > 12) document.getElementById('dragHint').classList.add('gone'); });
-  const end = () => { dragging = false; wrap.classList.remove('drag'); };
-  wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end); wrap.addEventListener('lostpointercapture', end); addEventListener('pointerup', end);
+  const hint = document.getElementById('dragHint');
+  const start = (x, y, spotEl) => { dragging = true; moved = 0; lastX = startX = x; startY = y; anim = null; vel = 0; downSpot = spotEl || null; wrap.classList.add('drag'); };
+  const move = x => { const dx = x - lastX; lastX = x; moved += Math.abs(dx); rot += dx * .011; vel = dx * .011; dirty = true; if (moved > 12) hint.classList.add('gone'); };
+  const finish = () => {
+    if (!dragging) return; dragging = false; wrap.classList.remove('drag');
+    if (downSpot && moved < 8) { const s = SPOTS.find(x => x.el === downSpot); if (s) { vel = 0; select(s, true); } }
+    downSpot = null;
+  };
+  // mouse and pen
+  wrap.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button) return;
+    start(e.clientX, e.clientY, e.target.closest('.hs')); e.preventDefault();
+    try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  wrap.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' && dragging) move(e.clientX); });
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (e.pointerType !== 'touch') finish(); }));
+  // touch: a sideways swipe turns the body, an up/down swipe scrolls the page as normal
+  wrap.addEventListener('touchstart', e => { if (e.touches.length !== 1) { dragging = false; return; } const t = e.touches[0]; axis = null; start(t.clientX, t.clientY, e.target.closest && e.target.closest('.hs')); }, { passive: true });
+  wrap.addEventListener('touchmove', e => {
+    if (!dragging) return; const t = e.touches[0];
+    if (!axis) {
+      const ax = Math.abs(t.clientX - startX), ay = Math.abs(t.clientY - startY);
+      if (ax < 6 && ay < 6) return;
+      axis = ax >= ay ? 'x' : 'y';
+      if (axis === 'y') { dragging = false; downSpot = null; wrap.classList.remove('drag'); return; }
+    }
+    if (e.cancelable) e.preventDefault(); move(t.clientX);
+  }, { passive: false });
+  wrap.addEventListener('touchend', finish); wrap.addEventListener('touchcancel', finish);
 
   function resize() { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true; }
   new ResizeObserver(resize).observe(wrap); resize();
@@ -155,10 +181,10 @@ function init() {
     const view = deg < 45 || deg > 315 ? '0' : deg > 135 && deg < 225 ? '180' : '-90';
     document.querySelectorAll('#side button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   }
-  function loop() {
+  function loop(now) {
     requestAnimationFrame(loop);
     if (!dragging) {
-      if (target !== null) { const d = target - rot; rot += reduce ? d : d * .12; if (Math.abs(d) < .001) { rot = target; target = null; } dirty = true; }
+      if (anim) { const k = Math.min(1, ((now || performance.now()) - anim.t0) / anim.dur), ez = 1 - Math.pow(1 - k, 3); rot = anim.from + (anim.to - anim.from) * ez; if (k >= 1) anim = null; dirty = true; }
       else if (Math.abs(vel) > .0004) { rot += vel; vel *= .93; dirty = true; }
     }
     if (!vis || !dirty) return;
@@ -167,10 +193,11 @@ function init() {
   }
   // skin tone: shares the choice made in the home page preview
   const TONES = ['#f2d6c4', '#e2b493', '#c48b66', '#8f5b3c', '#5b3827'], tbox = document.getElementById('tones3d');
-  const setTone = c => { mat.color.set(c); dirty = true; localStorage.setItem('ax-tone', c); tbox && tbox.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.c === c)); };
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
+  const setTone = c => { mat.color.set(c); dirty = true; store.set('ax-tone', c); tbox && tbox.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.c === c)); };
   if (tbox) TONES.forEach((c, i) => { const b = document.createElement('button'); b.style.setProperty('--c', c); b.dataset.c = c; b.setAttribute('aria-label', 'Skin tone ' + (i + 1)); b.onclick = () => setTone(c); tbox.append(b); });
-  const saved = localStorage.getItem('ax-tone'); setTone(TONES.includes(saved) ? saved : TONES[1]);
+  const saved = store.get('ax-tone'); setTone(TONES.includes(saved) ? saved : TONES[1]);
   select(SPOTS.find(s => s.n === 'Inner wrist'), false);
-  loop();
+  requestAnimationFrame(loop);
 }
 init();
