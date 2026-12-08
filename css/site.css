@@ -443,4 +443,4 @@ h1.ph .w > span{display:inline-block;animation:wordUp 1.1s var(--ease) both}
 .mapbox iframe{width:100%;height:100%;border:0;display:block;filter:invert(.92) hue-rotate(180deg) saturate(.6) contrast(.92)}
 .mapbox .pin{position:absolute;left:16px;bottom:16px;z-index:2;display:inline-flex;gap:8px;align-items:center;padding:10px 16px;border-radius:999px;background:rgba(19,17,23,.85);border:1px solid var(--line2);font-size:14px;font-weight:600}
 .tones3d-row{display:flex;gap:12px;align-items:center;margin-top:12px}
-.tones3d-row small{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.tones3d-row small{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}.body-card .seg{margin:14px 0 0}
