@@ -1,6 +1,8 @@
 (() => {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const store = s => ({ get: k => { try { return window[s].getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { window[s].setItem(k, v); } catch (_) {} } });
+const ss = store('sessionStorage'), ls = store('localStorage');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PHONE = '27761998650';
 const ICON_TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg>';
@@ -10,10 +12,11 @@ const intro = $('#intro');
 const endIntro = () => { intro.classList.add('out'); setTimeout(() => intro.remove(), 1100); };
 const fastIn = () => { $$('.hero h1 .w > span').forEach(s => s.style.animationDelay = '0s'); $('#nav').style.animationDelay = '0s'; };
 if (!intro) fastIn();
-else if (sessionStorage.getItem('ax-intro') || reduce) { intro.remove(); fastIn(); }
-else { sessionStorage.setItem('ax-intro', 1); intro.addEventListener('click', endIntro); setTimeout(endIntro, 1700); }
+else if (ss.get('ax-intro') || reduce) { intro.remove(); fastIn(); }
+else { ss.set('ax-intro', 1); intro.addEventListener('click', endIntro); setTimeout(endIntro, 1700); }
 
-window.hideRibbon = () => { $('#ribbon').remove(); $('#nav').classList.remove('withribbon'); };
+window.hideRibbon = () => { $('#ribbon')?.remove(); $('#nav').classList.remove('withribbon'); ss.set('ax-ribbon', 1); };
+if (ss.get('ax-ribbon')) hideRibbon();
 const setRh = () => { const r = $('#ribbon'); if (r) document.documentElement.style.setProperty('--rh', r.offsetHeight + 'px'); };
 setRh(); addEventListener('resize', setRh);
 addEventListener('scroll', () => { $('#nav').classList.toggle('withribbon', !!$('#ribbon') && scrollY < 30); }, { passive: true });
@@ -70,14 +73,14 @@ const svgFor = (k, sw = 1.6) => `<svg viewBox="0 0 200 200" class="design" style
 
 $$('[data-art]').forEach(el => el.innerHTML = svgFor(el.dataset.art, 1.4));
 const TONES = ['#f2d6c4', '#e2b493', '#c48b66', '#8f5b3c', '#5b3827'];
-const savedTone = TONES.includes(localStorage.getItem('ax-tone')) ? localStorage.getItem('ax-tone') : TONES[1];
+const savedTone = TONES.includes(ls.get('ax-tone')) ? ls.get('ax-tone') : TONES[1];
 
 /* ---------- hero: ink preview (signature) ---------- */
 if ($('#heroArt')) {
 const heroArt = $('#heroArt'); heroArt.innerHTML = DESIGNS.bloom();
 const strokes = $$('path,circle', heroArt);
 TONES.forEach((c, i) => { const b = document.createElement('button'); b.style.setProperty('--c', c); b.setAttribute('aria-label', 'Skin tone ' + (i + 1)); if (c === savedTone) b.classList.add('on');
-  b.onclick = () => { $$('#tones button').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('#skin').style.setProperty('--skin', c); localStorage.setItem('ax-tone', c); }; $('#tones').append(b); });
+  b.onclick = () => { $$('#tones button').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('#skin').style.setProperty('--skin', c); ls.set('ax-tone', c); }; $('#tones').append(b); });
 $('#skin').style.setProperty('--skin', savedTone);
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
@@ -123,7 +126,7 @@ function trace() {
   run();
 }
 $('#redraw').onclick = () => { animateStage(0); trace(); };
-setTimeout(trace, sessionStorage.getItem('ax-intro-done') ? 300 : 1500); sessionStorage.setItem('ax-intro-done', 1);
+setTimeout(trace, ss.get('ax-intro-done') ? 300 : 1500); ss.set('ax-intro-done', 1);
 // after first trace, gently show the full journey once
 setTimeout(() => { if (+$('#stage').value === 0) animateStage(1); }, 4600);
 
