@@ -364,8 +364,10 @@ const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Jo
 $('#fDate').min = today.toISOString().slice(0, 10);
 ['#fIdea', '#fName', '#styleOther', '#placeOther', '#fDate'].forEach(s => $(s).addEventListener('input', buildMsg));
 $('#fFiles').onchange = e => { [...e.target.files].forEach(f => { if (st.files.length < 8) st.files.push({ f, u: URL.createObjectURL(f) }); }); e.target.value = ''; renderUps(); };
-function renderUps() { $('#uploads').innerHTML = st.files.map((x, i) => `<div class="th"><img src="${x.u}" alt="Reference ${i + 1}"><button type="button" data-rm="${i}" aria-label="Remove">×</button></div>`).join('');
-  $$('#uploads [data-rm]').forEach(b => b.onclick = () => { URL.revokeObjectURL(st.files[+b.dataset.rm].u); st.files.splice(+b.dataset.rm, 1); renderUps(); }); buildMsg(); }
+function renderUps() { const ups = $$('[data-ups]'), n = st.files.length; if (n) $('#wizErr').textContent = '';
+  $('#picNote').hidden = !n; $('#picNote').textContent = n ? `WhatsApp can't attach ${n > 1 ? 'pictures' : 'a picture'} for you. Once the chat opens, add your ${n > 1 ? n + ' pictures' : 'picture'} and send.` : '';
+  ups.forEach(u => u.innerHTML = st.files.map((x, i) => `<div class="th"><img src="${x.u}" alt="Reference ${i + 1}"><button type="button" data-rm="${i}" aria-label="Remove">×</button></div>`).join(''));
+  $$('[data-ups] [data-rm]').forEach(b => b.onclick = () => { URL.revokeObjectURL(st.files[+b.dataset.rm].u); st.files.splice(+b.dataset.rm, 1); renderUps(); }); buildMsg(); }
 const list = (set, otherSel) => [...set].map(v => v === 'Other' ? ($(otherSel).value.trim() || 'Other') : v).join(', ');
 function buildMsg() {
   const d = $('#fDate').value ? new Date($('#fDate').value + 'T12:00').toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Flexible';
@@ -373,7 +375,7 @@ function buildMsg() {
   const lines = [
     `Hi Aesthetix_Ink! I'd like to book a tattoo consult.`, ' ',
     name && `Name: ${name}`,
-    `Idea: ${$('#fIdea').value.trim() || '-'}`,
+    `Idea: ${$('#fIdea').value.trim() || (st.files.length ? 'I have a picture to show you' : '-')}`,
     st.style.size && `Style: ${list(st.style, '#styleOther')}`,
     st.place.size && `Placement: ${list(st.place, '#placeOther')}`,
     `Size: about ${fSize.value} cm`,
@@ -390,7 +392,7 @@ let ws = 1;
 function goStep(n) { ws = n; $$('.wstep').forEach(s => s.classList.toggle('on', +s.dataset.step === n)); $('#wizBar').style.width = n * 25 + '%'; $('#wizStepLbl').textContent = `Step ${n} of 4`;
   $('#wizBack').style.visibility = n === 1 ? 'hidden' : 'visible'; $('#wizNext').style.display = n === 4 ? 'none' : ''; $('#wizErr').textContent = ''; buildMsg(); $('#wizOv .sheet').scrollTop = 0; }
 function check(n) {
-  if (n === 1) { if (!$('#fIdea').value.trim()) return 'Tell us a little about your idea first.'; if (st.style.has('Other') && !$('#styleOther').value.trim()) return 'Describe the "Other" style, or untick it.'; }
+  if (n === 1) { if (!$('#fIdea').value.trim() && !st.files.length) return 'Describe your idea, or upload a picture of it.'; if (st.style.has('Other') && !$('#styleOther').value.trim()) return 'Describe the "Other" style, or untick it.'; }
   if (n === 2) { if (!st.place.size) return 'Pick at least one placement (or "Not sure yet").'; if (st.place.has('Other') && !$('#placeOther').value.trim()) return 'Tell us where for "Other", or untick it.'; }
   if (n === 3) { if (!st.first) return 'Let us know if this is your first tattoo.'; }
   return '';
