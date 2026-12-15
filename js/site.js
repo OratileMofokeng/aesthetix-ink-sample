@@ -87,6 +87,29 @@ const savedTone = TONES.includes(ls.get('ax-tone')) ? ls.get('ax-tone') : TONES[
 if ($('#heroArt')) {
 const heroArt = $('#heroArt'); heroArt.innerHTML = DESIGNS.bloom();
 const strokes = $$('path,circle', heroArt);
+/* shading: the needlework that makes the healed stage read as real ink (crisp, no blur) */
+(() => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const f = n => n.toFixed(1), dots = { s: '', m: '' }; let veins = '';
+  const dot = (x, y, k) => dots[k] += `M${f(x)} ${f(y)}h.01`;
+  const petal = (deg, len, w, n, from) => {
+    const a = deg * Math.PI / 180, at = (r, o) => [100 + Math.sin(a) * r + Math.cos(a) * o, 78 - Math.cos(a) * r + Math.sin(a) * o];
+    const half = r => w * .62 * Math.sin(Math.PI * Math.pow(r / len, .85));
+    [-.5, 0, .5].forEach(k => { const r1 = from + 2, r2 = len * (k ? .74 : .86), A = at(r1, half(r1) * k * .6), B = at(r2, half(r2) * k), C = at((r1 + r2) / 2, half((r1 + r2) / 2) * k * 1.15); veins += `M${A.map(f)}Q${C.map(f)} ${B.map(f)}`; });
+    for (let i = 0; i < n; i++) { const q = Math.pow(rnd(), 1.7), r = from + q * (len * .93 - from), o = (rnd() * 2 - 1) * half(r) * .86; dot(...at(r, o), q < .4 ? 'm' : 's'); }
+  };
+  for (let i = 0; i < 7; i++) { petal(i * 360 / 7, 46, 22, 64, 20); petal(25 + i * 360 / 7, 26, 12, 22, 7); }
+  for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 5; dot(100 + Math.cos(a) * r, 78 + Math.sin(a) * r, 'm'); }
+  const leaf = (x1, y1, x2, y2) => {
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, pt = (k, o) => [x1 + dx * k + nx * o, y1 + dy * k + ny * o];
+    veins += `M${pt(.04, 0).map(f)}L${pt(.9, 0).map(f)}`;
+    [.25, .42, .59, .74].forEach(k => [-1, 1].forEach(s => { veins += `M${pt(k, 0).map(f)}L${pt(k + .13, s * 3.6 * Math.sin(Math.PI * k)).map(f)}`; }));
+    for (let i = 0; i < 60; i++) { const k = .05 + Math.pow(rnd(), 1.4) * .8; dot(...pt(k, (rnd() * 2 - 1) * 4.6 * Math.sin(Math.PI * k)), k < .4 ? 'm' : 's'); }
+  };
+  leaf(100, 140, 64, 108); leaf(101, 162, 138, 132);
+  heroArt.insertAdjacentHTML('beforeend', `<g id="heroShade" style="opacity:0"><path d="${veins}" stroke-width=".9" opacity=".75"/><path d="${dots.m}" stroke-width="1.7" opacity=".85"/><path d="${dots.s}" stroke-width="1.15" opacity=".7"/></g>`);
+})();
+const shadeG = $('#heroShade');
 TONES.forEach((c, i) => { const b = document.createElement('button'); b.style.setProperty('--c', c); b.setAttribute('aria-label', 'Skin tone ' + (i + 1)); if (c === savedTone) b.classList.add('on');
   b.onclick = () => { $$('#tones button').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('#skin').style.setProperty('--skin', c); ls.set('ax-tone', c); }; $('#tones').append(b); });
 $('#skin').style.setProperty('--skin', savedTone);
@@ -95,26 +118,33 @@ const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v,
 const STAGE_TXT = [
   'Stencil: the design sits on your skin in purple first, so you can check the size and spot before any ink.',
   'Fresh ink: crisp and bold, with a little redness around it. Totally normal for the first days.',
-  'Healed: settled into the skin and softened slightly. This is how it looks for years with good aftercare.'];
+  'Healed: the redness is gone and the ink has settled in. The black looks matte, with the fine lines and dot shading still clear.'];
 function setStage(v) {
   let col, sw, filt, red;
   if (v <= 1) { col = mix('#7b61ff', '#141016', v); sw = 1.4 + .8 * v; filt = `drop-shadow(0 0 ${(1 - v) * 1.4}px rgba(123,97,255,${.8 * (1 - v)}))`; red = v; }
-  else { const t = v - 1; col = mix('#141016', '#2b2933', t); sw = 2.2 - .1 * t; filt = `blur(${.45 * t}px)`; red = 1 - t; }
-  heroArt.style.stroke = col; heroArt.style.fill = col; heroArt.style.strokeWidth = sw; heroArt.style.filter = filt; heroArt.style.opacity = v <= 1 ? .9 + .1 * v : 1 - .08 * (v - 1);
+  else { const t = v - 1; col = mix('#141016', '#25232c', t); sw = 2.2 - .35 * t; filt = 'none'; red = 1 - t; }
+  shadeG.style.opacity = Math.max(0, Math.min(1, (v - .35) / .65)).toFixed(2);
+  heroArt.style.stroke = col; heroArt.style.fill = col; heroArt.style.strokeWidth = sw; heroArt.style.filter = filt; heroArt.style.opacity = v <= 1 ? .9 + .1 * v : 1 - .04 * (v - 1);
   $('#red').style.opacity = (red * .9).toFixed(2);
   const s = Math.round(v); $('#stageTxt').textContent = STAGE_TXT[s];
   $$('.stage-labels span').forEach(x => x.classList.toggle('on', +x.dataset.s === s));
 }
-$('#stage').addEventListener('input', e => setStage(+e.target.value));
-$$('.stage-labels span').forEach(s => { s.style.cursor = 'pointer'; s.onclick = () => animateStage(+s.dataset.s); });
-function animateStage(to) { const from = +$('#stage').value, t0 = performance.now(); const step = n => { const k = Math.min(1, (n - t0) / 700), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e; $('#stage').value = v; setStage(v); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+/* any touch by the visitor wins: it stops the running animation and finishes the trace */
+let stageAnim = 0, touched = false;
+const takeOver = () => { touched = true; stageAnim++; finishTrace(); };
+$('#stage').addEventListener('input', e => { takeOver(); setStage(+e.target.value); });
+$('#stage').addEventListener('pointerdown', takeOver);
+$$('.stage-labels span').forEach(s => s.onclick = () => { takeOver(); animateStage(+s.dataset.s); });
+$('#skin').onclick = () => { takeOver(); animateStage((Math.round(+$('#stage').value) + 1) % 3); };
+function animateStage(to) { const id = ++stageAnim, from = +$('#stage').value, t0 = performance.now(); const step = n => { if (id !== stageAnim) return; const k = Math.max(0, Math.min(1, (n - t0) / 700)), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e; $('#stage').value = v; setStage(v); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 setStage(0);
 
 let traceId = 0;
+function finishTrace() { traceId++; $('#tip').style.opacity = 0; strokes.forEach(p => { p.style.strokeDasharray = 'none'; p.style.strokeDashoffset = 0; }); }
 function trace() {
   const id = ++traceId, tip = $('#tip'), box = $('#skin').getBoundingClientRect(), svgBox = heroArt.getBoundingClientRect();
   strokes.forEach(p => { p.style.strokeDasharray = 1; p.style.strokeDashoffset = 1; });
-  if (reduce) { strokes.forEach(p => p.style.strokeDashoffset = 0); return; }
+  if (reduce) { finishTrace(); return; }
   tip.style.opacity = 1; let i = 0;
   const per = 2600 / strokes.length;
   const run = () => {
@@ -123,20 +153,20 @@ function trace() {
     const p = strokes[i], len = p.getTotalLength(), t0 = performance.now();
     const fr = n => {
       if (id !== traceId) return;
-      const k = Math.min(1, (n - t0) / per);
+      const k = Math.max(0, Math.min(1, (n - t0) / per));
       p.style.strokeDashoffset = 1 - k;
       const pt = p.getPointAtLength(len * k), m = p.getCTM && p.getScreenCTM();
       if (m) { const sp = new DOMPoint(pt.x, pt.y).matrixTransform(m), b = $('#skin').getBoundingClientRect(); tip.style.transform = `translate(${sp.x - b.left}px,${sp.y - b.top}px)`; }
-      if (k < 1) requestAnimationFrame(fr); else { i++; run(); }
+      if (k < 1) requestAnimationFrame(fr); else { p.style.strokeDasharray = 'none'; i++; run(); }
     };
     requestAnimationFrame(fr);
   };
   run();
 }
-$('#redraw').onclick = () => { animateStage(0); trace(); };
-setTimeout(trace, ss.get('ax-intro-done') ? 300 : 1500); ss.set('ax-intro-done', 1);
+$('#redraw').onclick = () => { touched = true; animateStage(0); trace(); };
+setTimeout(() => { if (!touched) trace(); }, ss.get('ax-intro-done') ? 300 : 1500); ss.set('ax-intro-done', 1);
 // after first trace, gently show the full journey once
-setTimeout(() => { if (+$('#stage').value === 0) animateStage(1); }, 4600);
+setTimeout(() => { if (!touched) animateStage(1); }, 4600);
 
 /* ---------- hero ink-in-water canvas ---------- */
 (() => {
